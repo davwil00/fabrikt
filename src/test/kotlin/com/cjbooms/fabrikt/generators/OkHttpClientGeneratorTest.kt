@@ -71,7 +71,7 @@ class OkHttpClientGeneratorTest {
             packages,
             sourceApi
         )
-            .generateDynamicClientCode()
+            .generateDynamicClientCode(emptySet())
             .toSingleFile()
 
         assertThatGenerated(models).isEqualTo(expectedModel)
@@ -157,7 +157,7 @@ class OkHttpClientGeneratorTest {
             packages,
             sourceApi
         )
-            .generateDynamicClientCode()
+            .generateDynamicClientCode(emptySet())
             .toSingleFile()
         val enhancedClientCode = generator.generateDynamicClientCode(setOf(ClientCodeGenOptionType.RESILIENCE4J))
             .toSingleFile()
@@ -165,6 +165,24 @@ class OkHttpClientGeneratorTest {
         assertThatGenerated(models).isEqualTo(expectedModel)
         assertThatGenerated(simpleClientCode).isEqualTo(expectedClient)
         assertThatGenerated(enhancedClientCode).isEqualTo(expectedClientCode)
+    }
+
+    @Test
+    fun `simple client groups operations by first tag`() {
+        val packages = Packages("examples.tagGrouping")
+        val apiLocation = javaClass.getResource("/examples/tagGrouping/api.yaml")!!
+        val sourceApi = SourceApi(apiLocation.readText(), baseDir = Paths.get(apiLocation.toURI()))
+
+        val expectedClient = "/examples/tagGrouping/client/ApiClient.kt"
+
+        val simpleClientCode = OkHttpSimpleClientGenerator(
+            packages,
+            sourceApi
+        )
+            .generateDynamicClientCode(setOf(ClientCodeGenOptionType.GROUP_BY_TAG))
+            .toSingleFile()
+
+        assertThatGenerated(simpleClientCode).isEqualTo(expectedClient)
     }
 
     @Test
@@ -182,7 +200,7 @@ class OkHttpClientGeneratorTest {
 
         val expectedClient = readTextResource("/examples/fileComment/client/okhttp/PetsClient.kt")
 
-        val clientTypes = generator.generateDynamicClientCode()
+        val clientTypes = generator.generateDynamicClientCode(emptySet())
 
         val content = Clients(clientTypes).files.first().toString().let { Linter.lintString(it) }
 

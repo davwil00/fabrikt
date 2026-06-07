@@ -1,5 +1,6 @@
 package com.cjbooms.fabrikt.generators.client
 
+import com.cjbooms.fabrikt.cli.ClientCodeGenOptionType
 import com.cjbooms.fabrikt.configurations.Packages
 import com.cjbooms.fabrikt.generators.GeneratorUtils.functionName
 import com.cjbooms.fabrikt.generators.GeneratorUtils.getPrimaryContentMediaType
@@ -28,6 +29,7 @@ import com.cjbooms.fabrikt.model.QueryParam
 import com.cjbooms.fabrikt.model.RequestParameter
 import com.cjbooms.fabrikt.model.SourceApi
 import com.cjbooms.fabrikt.util.KaizenParserExtensions.groupByPathSegment
+import com.cjbooms.fabrikt.util.KaizenParserExtensions.routeToPathsByFirstTag
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.github.javaparser.utils.CodeGenerationUtils
 import com.reprezen.kaizen.oasparser.model3.Operation
@@ -47,8 +49,8 @@ class OkHttpSimpleClientGenerator(
     private val api: SourceApi,
     private val srcPath: Path = Destinations.MAIN_KT_SOURCE
 ) {
-    fun generateDynamicClientCode(): Collection<ClientType> {
-        return api.openApi3.groupByPathSegment().map { (resourceName, paths) ->
+    fun generateDynamicClientCode(options: Set<ClientCodeGenOptionType>): Collection<ClientType> {
+        return getGroupedPaths(options).map { (resourceName, paths) ->
             val funcSpecs: List<FunSpec> = paths.flatMap { (resource, path) ->
                 path.operations.map { (verb, operation) ->
                     val parameters = deriveClientParameters(path, operation, packages.base)
@@ -129,6 +131,9 @@ class OkHttpSimpleClientGenerator(
             )
         )
     }
+
+    private fun getGroupedPaths(options: Set<ClientCodeGenOptionType>): Map<String, Map<String, com.reprezen.kaizen.oasparser.model3.Path>> =
+        if (options.contains(ClientCodeGenOptionType.GROUP_BY_TAG)) api.openApi3.routeToPathsByFirstTag() else api.openApi3.groupByPathSegment()
 }
 
 data class SimpleClientOperationStatement(
